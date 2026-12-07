@@ -9,13 +9,13 @@ wheels/
 # Virtual environments
 .venv
 
-# Datos y artefactos locales
-data/
-models/
-mlflow.db
-mlflow.db-*
-mlruns/
-logs/
+# Datos y artefactos locales (anclados a raíz para no ocultar paquetes de src/)
+/data/
+/models/
+/mlflow.db
+/mlflow.db-*
+/mlruns/
+/logs/
 
 # Caches de herramientas y notebooks
 .pytest_cache/
