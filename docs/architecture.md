@@ -58,6 +58,7 @@ credti_loss/
 ├── .agents/skills/handoff/       # Skill bajo demanda para traspaso entre fases/specs
 ├── config/config.yaml            # Parámetros centrales (rutas, SEED, split, políticas)
 ├── docs/
+│   ├── constitucion.md           # Principios innegociables del proyecto (v1.0)
 │   ├── architecture.md           # Este documento
 │   └── api_contract.md           # [Spec 005] Contrato HTTP exacto (tras auditar X.csv)
 ├── specs/                        # Especificaciones y planes por fase (SDD)
