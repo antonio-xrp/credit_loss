@@ -19,3 +19,17 @@ regulatory:
 modeling:
   cv_folds: 5
   policy_profile: capital_optimal
+  model_family: hist_gbdt
+  include_issue_year: false
+  linear:
+    pd_c: 1.0
+    pd_max_iter: 200
+    ridge_alpha: 10.0
+    min_category_frequency: 0.001
+  hist_gbdt:
+    max_iter: 200
+    learning_rate: 0.08
+    max_leaf_nodes: 63
+    min_samples_leaf: 50
+    l2_regularization: 1.0
+    early_stopping: true

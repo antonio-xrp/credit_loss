@@ -30,6 +30,10 @@ def test_load_default_config() -> None:
     assert config.regulatory.require_strict_total_coverage is True
     assert config.modeling.cv_folds == 5
     assert config.modeling.policy_profile == "capital_optimal"
+    assert config.modeling.model_family == "hist_gbdt"
+    assert config.modeling.include_issue_year is False
+    assert config.modeling.linear.pd_c == pytest.approx(1.0)
+    assert config.modeling.hist_gbdt.max_iter == 200
 
 
 def test_config_is_immutable() -> None:
@@ -59,6 +63,7 @@ def test_rejects_extra_keys(tmp_path: Path) -> None:
         ("regulatory", "max_underestimation_rate", 1.5),
         ("modeling", "cv_folds", 1),
         ("modeling", "policy_profile", "unknown"),
+        ("modeling", "model_family", "xgboost"),
     ],
 )
 def test_rejects_invalid_values(tmp_path: Path, section: str, field: str, bad_value: Any) -> None:

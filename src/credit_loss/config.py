@@ -13,6 +13,7 @@ DEFAULT_CONFIG_PATH = PROJECT_ROOT / "config" / "config.yaml"
 
 SplitStrategy = Literal["stratified", "random", "temporal"]
 PolicyProfile = Literal["capital_optimal", "accuracy_optimal"]
+ModelFamily = Literal["hist_gbdt", "linear_baseline"]
 
 
 class _StrictModel(BaseModel):
@@ -38,9 +39,29 @@ class RegulatoryConfig(_StrictModel):
     require_strict_total_coverage: bool
 
 
+class LinearModelConfig(_StrictModel):
+    pd_c: float = Field(default=1.0, gt=0.0)
+    pd_max_iter: int = Field(default=200, ge=10)
+    ridge_alpha: float = Field(default=10.0, ge=0.0)
+    min_category_frequency: float = Field(default=0.001, gt=0.0, lt=1.0)
+
+
+class HistGBDTModelConfig(_StrictModel):
+    max_iter: int = Field(default=200, ge=1)
+    learning_rate: float = Field(default=0.08, gt=0.0, le=1.0)
+    max_leaf_nodes: int = Field(default=63, ge=2)
+    min_samples_leaf: int = Field(default=50, ge=1)
+    l2_regularization: float = Field(default=1.0, ge=0.0)
+    early_stopping: bool = True
+
+
 class ModelingConfig(_StrictModel):
     cv_folds: int = Field(ge=2)
     policy_profile: PolicyProfile
+    model_family: ModelFamily = "hist_gbdt"
+    include_issue_year: bool = False
+    linear: LinearModelConfig = Field(default_factory=LinearModelConfig)
+    hist_gbdt: HistGBDTModelConfig = Field(default_factory=HistGBDTModelConfig)
 
 
 class AppConfig(_StrictModel):
