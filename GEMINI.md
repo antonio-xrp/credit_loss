@@ -9,7 +9,6 @@ Modelo de riesgo de crédito en Python (ejecución local) para estimar la pérdi
 - Escribe código conciso, legible, mantenible y tipado en español (DRY, cohesivo, sin código muerto, boilerplate ni sobreingeniería; proporcional al problema y alineado al estilo existente); prioriza claridad sobre ingenio y comenta solo el porqué cuando no sea obvio.
 - Mantén la lógica reutilizable en módulos de `src/` (preparada para pruebas y la API backend) y deja el notebook como orquestador fino controlado por la configuración inicial.
 - Ejecuta comandos Python vía `uv run` y mantén salidas/logs acotados (guarda trazas extensas en archivo en lugar de volcarlas al contexto).
-- Al cambiar de fase (p. ej. EDA → modelado → calibración → API), redacta un breve traspaso (objetivo, decisiones verificadas y rutas exactas) en lugar de arrastrar sesiones largas.
 - Al concluir cambios en archivos, sugiere un mensaje de commit conciso (Conventional Commits en español) sin ejecutar `git commit` automáticamente.
 
 ## Seguridad y verificación
