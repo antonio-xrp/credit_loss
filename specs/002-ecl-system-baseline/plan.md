@@ -30,7 +30,7 @@
 
 - [x] **Bloque 1 — SDD y configuración externalizada:** crear `specs/002-ecl-system-baseline/{spec.md,plan.md}`, ampliar `config/config.yaml`, `src/credit_loss/config.py` y `tests/test_config.py`. *(RF-6)*
   - **Hecho cuando:** `uv run pytest tests/test_config.py -q` y `uv run ruff check .` pasan con 0 errores.
-- [ ] **Bloque 2 — EDA 02 sobre `train`:** crear y ejecutar `notebooks/eda/02_estadistica_y_features.ipynb`, inspeccionar visualmente las figuras `04_..06_*.png` y fijar `include_issue_year` en `config.yaml` según evidencia OOF. *(RF-1, RF-6)*
+- [x] **Bloque 2 — EDA 02 sobre `train`:** crear y ejecutar `notebooks/eda/02_estadistica_y_features.ipynb`, inspeccionar visualmente las figuras `04_..06_*.png` y fijar `include_issue_year` en `config.yaml` según evidencia OOF. *(RF-1, RF-6)*
   - **Hecho cuando:** notebook ejecutado de principio a fin solo sobre `train`, figuras verificadas visualmente y veredicto registrado.
 - [ ] **Bloque 3 — Features y `ECLSystem` desacoplado:** implementar `src/credit_loss/modeling/{features.py,components.py,ecl_system.py,__init__.py}` junto con `tests/test_features.py` y `tests/test_ecl_system.py`. *(RF-2, RF-3, RF-4)*
   - **Hecho cuando:** pruebas de anti-leakage, paridad `DataFrame`/`OriginationLoan`, determinismo por `SEED` e invariantes de dominio pasan en `uv run pytest -q` y `ruff`.

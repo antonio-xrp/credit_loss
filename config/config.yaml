@@ -20,7 +20,7 @@ modeling:
   cv_folds: 5
   policy_profile: capital_optimal
   model_family: hist_gbdt
-  include_issue_year: false
+  include_issue_year: true
   linear:
     pd_c: 1.0
     pd_max_iter: 200

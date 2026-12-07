@@ -59,7 +59,7 @@ class ModelingConfig(_StrictModel):
     cv_folds: int = Field(ge=2)
     policy_profile: PolicyProfile
     model_family: ModelFamily = "hist_gbdt"
-    include_issue_year: bool = False
+    include_issue_year: bool = True
     linear: LinearModelConfig = Field(default_factory=LinearModelConfig)
     hist_gbdt: HistGBDTModelConfig = Field(default_factory=HistGBDTModelConfig)
 

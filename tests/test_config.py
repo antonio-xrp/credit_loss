@@ -31,7 +31,7 @@ def test_load_default_config() -> None:
     assert config.modeling.cv_folds == 5
     assert config.modeling.policy_profile == "capital_optimal"
     assert config.modeling.model_family == "hist_gbdt"
-    assert config.modeling.include_issue_year is False
+    assert config.modeling.include_issue_year is True
     assert config.modeling.linear.pd_c == pytest.approx(1.0)
     assert config.modeling.hist_gbdt.max_iter == 200
 
