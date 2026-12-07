@@ -1,0 +1,84 @@
+"""Pruebas unitarias para la carga y validación de configuración."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+import pytest
+import yaml
+from pydantic import ValidationError
+
+from credit_loss import DEFAULT_CONFIG_PATH, AppConfig, load_config
+
+
+def _base_config_dict() -> dict[str, Any]:
+    return yaml.safe_load(DEFAULT_CONFIG_PATH.read_text(encoding="utf-8"))
+
+
+def test_load_default_config() -> None:
+    config = load_config()
+
+    assert isinstance(config, AppConfig)
+    assert config.seed == 42
+    assert config.paths.raw_x == Path("data/raw/X.csv")
+    assert config.paths.raw_target == Path("data/raw/target.csv")
+    assert config.split.strategy == "stratified"
+    assert config.split.test_size == pytest.approx(0.2)
+    assert config.split.sample_size is None
+    assert config.regulatory.max_underestimation_rate == pytest.approx(0.10)
+    assert config.regulatory.require_strict_total_coverage is True
+    assert config.modeling.cv_folds == 5
+    assert config.modeling.policy_profile == "capital_optimal"
+
+
+def test_config_is_immutable() -> None:
+    config = load_config()
+    with pytest.raises(ValidationError):
+        config.seed = 99  # type: ignore[misc]
+
+
+def test_rejects_extra_keys(tmp_path: Path) -> None:
+    data = _base_config_dict()
+    data["unexpected_key"] = True
+    cfg_file = tmp_path / "config.yaml"
+    cfg_file.write_text(yaml.safe_dump(data), encoding="utf-8")
+
+    with pytest.raises(ValidationError):
+        load_config(cfg_file)
+
+
+@pytest.mark.parametrize(
+    ("section", "field", "bad_value"),
+    [
+        ("split", "test_size", 0.0),
+        ("split", "test_size", 1.0),
+        ("split", "sample_size", 0),
+        ("split", "strategy", "invalid"),
+        ("regulatory", "max_underestimation_rate", 0.0),
+        ("regulatory", "max_underestimation_rate", 1.5),
+        ("modeling", "cv_folds", 1),
+        ("modeling", "policy_profile", "unknown"),
+    ],
+)
+def test_rejects_invalid_values(tmp_path: Path, section: str, field: str, bad_value: Any) -> None:
+    data = _base_config_dict()
+    data[section][field] = bad_value
+    cfg_file = tmp_path / "config.yaml"
+    cfg_file.write_text(yaml.safe_dump(data), encoding="utf-8")
+
+    with pytest.raises(ValidationError):
+        load_config(cfg_file)
+
+
+def test_missing_file_raises_file_not_found(tmp_path: Path) -> None:
+    with pytest.raises(FileNotFoundError):
+        load_config(tmp_path / "no_existe.yaml")
+
+
+def test_empty_yaml_raises_value_error(tmp_path: Path) -> None:
+    cfg_file = tmp_path / "empty.yaml"
+    cfg_file.write_text("", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="mapeo YAML"):
+        load_config(cfg_file)

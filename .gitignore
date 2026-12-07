@@ -8,3 +8,16 @@ wheels/
 
 # Virtual environments
 .venv
+
+# Datos y artefactos locales
+data/
+models/
+mlflow.db
+mlflow.db-*
+mlruns/
+logs/
+
+# Caches de herramientas y notebooks
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/

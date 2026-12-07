@@ -1,0 +1,21 @@
+seed: 42
+
+paths:
+  raw_x: data/raw/X.csv
+  raw_target: data/raw/target.csv
+  interim_dir: data/interim
+  champion_dir: models/champion
+  mlflow_tracking_uri: sqlite:///mlflow.db
+
+split:
+  strategy: stratified
+  test_size: 0.2
+  sample_size: null
+
+regulatory:
+  max_underestimation_rate: 0.10
+  require_strict_total_coverage: true
+
+modeling:
+  cv_folds: 5
+  policy_profile: capital_optimal
