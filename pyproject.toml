@@ -1,7 +1,7 @@
 [project]
-name = "credti-loss"
+name = "credit-loss"
 version = "0.1.0"
-description = "Add your description here"
+description = "Modelo local de riesgo de crédito (ECL = PD × LGD × EAD) con MLOps y API FastAPI"
 readme = "README.md"
 authors = [
     { name = "Antonio", email = "antoniopalaciosorihuela@gmail.com" }
@@ -10,7 +10,7 @@ requires-python = ">=3.13"
 dependencies = []
 
 [project.scripts]
-credti-loss = "credti_loss:main"
+credit-loss = "credit_loss:main"
 
 [build-system]
 requires = ["uv_build>=0.12.23,<0.13.0"]
