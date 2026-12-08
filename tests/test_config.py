@@ -46,6 +46,10 @@ def test_load_default_config() -> None:
     assert config.registry.champion_alias == "champion"
     assert config.registry.artifact_root == Path("mlruns")
     assert config.registry.require_oof_and_test_pass is True
+    assert config.api.host == "127.0.0.1"
+    assert config.api.port == 8000
+    assert config.api.max_batch_size == 10_000
+    assert config.api.verify_checksums_on_startup is True
 
 
 def test_config_is_immutable() -> None:
@@ -76,6 +80,11 @@ def test_rejects_extra_keys(tmp_path: Path) -> None:
         ("modeling", "cv_folds", 1),
         ("modeling", "policy_profile", "unknown"),
         ("modeling", "model_family", "xgboost"),
+        ("api", "host", ""),
+        ("api", "port", 0),
+        ("api", "port", 70_000),
+        ("api", "max_batch_size", 0),
+        ("api", "max_batch_size", 200_000),
     ],
 )
 def test_rejects_invalid_values(tmp_path: Path, section: str, field: str, bad_value: Any) -> None:

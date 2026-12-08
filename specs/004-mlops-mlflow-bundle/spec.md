@@ -1,6 +1,6 @@
 # Spec 004 — MLOps Local (MLflow SQLite), Puerta de Promoción y Bundle `@champion`
 
-- **Estado:** aprobada
+- **Estado:** implementada
 - **Fase:** Fase 4 (`004-mlops-mlflow-bundle`)
 - **Principios rectores:** [constitucion.md](../../docs/constitucion.md) (Principios 1, 2, 3, 4, 5, 6, 7, 8, 9 y 10)
 

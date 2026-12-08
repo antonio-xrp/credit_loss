@@ -138,6 +138,13 @@ class RegistryConfig(_StrictModel):
         return value
 
 
+class ApiConfig(_StrictModel):
+    host: str = Field(default="127.0.0.1", min_length=1)
+    port: int = Field(default=8000, ge=1, le=65535)
+    max_batch_size: int = Field(default=10_000, ge=1, le=100_000)
+    verify_checksums_on_startup: bool = True
+
+
 class AppConfig(_StrictModel):
     seed: int = Field(ge=0)
     paths: PathsConfig
@@ -146,6 +153,7 @@ class AppConfig(_StrictModel):
     modeling: ModelingConfig
     stress_test: StressTestConfig = Field(default_factory=StressTestConfig)
     registry: RegistryConfig = Field(default_factory=RegistryConfig)
+    api: ApiConfig = Field(default_factory=ApiConfig)
 
     @model_validator(mode="after")
     def _validate_calibration_headroom(self) -> AppConfig:

@@ -87,6 +87,12 @@ credti_loss/
 - **Puerta regulatoria y perfiles:** ningún modelo `DISQUALIFIED` puede promocionarse. Los modelos `PASS` se comparan en ambas métricas objetivo (`capital_optimal` vs `accuracy_optimal`), eligiendo explícitamente qué perfil se promueve al alias `@champion`.
 - **Bundle autocontenido (`models/champion/`):** exporta preprocesadores ajustados en `train`, modelos `PD/LGD/EAD`, calibrador conservador, `feature_schema.json` y `manifest.json` (versión, `SEED`, métricas y límites financieros). En inferencia no se requiere servidor MLflow activo ni acceso a `data/`.
 - **Calidad local automatizada:** `uv run ruff check .` y `uv run pytest` (invariantes anti-leakage, reproducibilidad por `SEED`, paridad train/serve y tests de API).
+- **Runbook de release reproducible (limpio):**
+  1. `git commit` del código y `config/config.yaml` (garantiza `git_dirty: false` en linaje).
+  2. `uv run credit-loss train --run-name <release>` (entrena en `train`, evalúa OOF/TEST y registra en `sqlite:///mlflow.db`).
+  3. `uv run credit-loss stress-test --attach-run-id <run_id>` (adjunta matriz multi-seed/split al candidato).
+  4. `uv run credit-loss promote --run-id <run_id>` (promueve `@champion` y exporta atómicamente `models/champion/`).
+  5. `uv run credit-loss verify-bundle` y `uv run credit-loss serve` (verifica SHA-256/paridad y levanta la API local).
 
 ## Diseño de la API Backend Local
 

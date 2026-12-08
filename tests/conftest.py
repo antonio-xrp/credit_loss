@@ -2,13 +2,51 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from pathlib import Path
 
 import numpy as np
 import polars as pl
 import pytest
 
+from credit_loss.config import PROJECT_ROOT
 from credit_loss.data.schema import ORIGINATION_POLARS_SCHEMA, ROW_ID_COLUMN, TARGET_COLUMN
+
+
+def _snapshot_path(path: Path) -> tuple[bool, int, int]:
+    """Retorna huella ligera (existe, n_entradas, suma mtime_ns+tamaño) de un archivo o carpeta."""
+    if not path.exists():
+        return (False, 0, 0)
+    if path.is_file():
+        st = path.stat()
+        return (True, 1, st.st_mtime_ns + st.st_size)
+    count = 0
+    digest = 0
+    for item in path.rglob("*"):
+        try:
+            st = item.stat()
+        except FileNotFoundError:
+            continue
+        count += 1
+        digest += st.st_mtime_ns + st.st_size
+    return (True, count, digest)
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _guard_root_mlops_artifacts() -> Iterator[None]:
+    """Protege mlflow.db, mlruns/ y models/champion/ contra mutaciones accidentales en tests."""
+    guarded = (
+        PROJECT_ROOT / "mlflow.db",
+        PROJECT_ROOT / "mlruns",
+        PROJECT_ROOT / "models" / "champion",
+    )
+    before = {p: _snapshot_path(p) for p in guarded}
+    yield
+    changed = [str(p.relative_to(PROJECT_ROOT)) for p in guarded if _snapshot_path(p) != before[p]]
+    assert not changed, (
+        "Alguna prueba modificó artefactos productivos de la raíz del proyecto: "
+        f"{', '.join(changed)}. Usa tmp_path en tests."
+    )
 
 
 def _build_sample_rows(n: int = 40, seed: int = 42) -> list[dict[str, object]]:
@@ -82,7 +120,7 @@ def sample_rows_factory() -> Callable[[int, int], list[dict[str, object]]]:
     return _build_sample_rows
 
 
-@pytest.fixture
+@pytest.fixture(scope="session")
 def synthetic_ecl_dataset_factory() -> Callable[
     [int, int], tuple[pl.DataFrame, pl.DataFrame, list[dict[str, object]]]
 ]:

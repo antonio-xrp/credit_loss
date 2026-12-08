@@ -255,6 +255,35 @@ def _build_parser() -> argparse.ArgumentParser:
         default=None,
         help="Directorio del bundle a verificar (por defecto paths.champion_dir).",
     )
+
+    serve_parser = subparsers.add_parser(
+        "serve",
+        help="Levanta la API backend local FastAPI sobre el bundle models/champion/.",
+    )
+    serve_parser.add_argument(
+        "--config",
+        type=Path,
+        default=argparse.SUPPRESS,
+        help="Ruta al archivo YAML de configuración (opcional).",
+    )
+    serve_parser.add_argument(
+        "--host",
+        type=str,
+        default=None,
+        help="Host de escucha (por defecto api.host en config.yaml).",
+    )
+    serve_parser.add_argument(
+        "--port",
+        type=int,
+        default=None,
+        help="Puerto TCP de escucha (por defecto api.port en config.yaml).",
+    )
+    serve_parser.add_argument(
+        "--bundle-dir",
+        type=Path,
+        default=None,
+        help="Directorio del bundle a servir (por defecto paths.champion_dir).",
+    )
     return parser
 
 
@@ -569,6 +598,45 @@ def _run_verify_bundle(config: AppConfig, *, bundle_dir: Path | None) -> None:
         )
 
 
+def _run_serve(
+    config: AppConfig,
+    *,
+    host: str | None,
+    port: int | None,
+    bundle_dir: Path | None,
+) -> None:
+    import uvicorn
+
+    from credit_loss.api.app import create_app
+    from credit_loss.api.predictor import ChampionPredictor
+
+    eff_host = host or config.api.host
+    eff_port = port if port is not None else config.api.port
+    target_dir = (
+        bundle_dir
+        if bundle_dir is not None
+        else resolve_path(config.paths.champion_dir, PROJECT_ROOT)
+    )
+
+    try:
+        predictor = ChampionPredictor.from_bundle_dir(
+            target_dir,
+            verify_checksums=config.api.verify_checksums_on_startup,
+            max_batch_size=config.api.max_batch_size,
+        )
+    except BundleIntegrityError as exc:
+        print(f"ERROR DE INTEGRIDAD DEL BUNDLE: {exc}", file=sys.stderr)
+        raise SystemExit(2) from exc
+
+    m = predictor.bundle.manifest
+    print(
+        f"serve | http://{eff_host}:{eff_port} | bundle={target_dir} "
+        f"| model={m.model_family} v{m.model_version} (@{m.alias}, {m.policy_profile})"
+    )
+    app = create_app(config, bundle_dir=target_dir, predictor=predictor)
+    uvicorn.run(app, host=eff_host, port=eff_port)
+
+
 def main(argv: Sequence[str] | None = None) -> None:
     """Punto de entrada del CLI credit-loss."""
     parser = _build_parser()
@@ -629,6 +697,15 @@ def main(argv: Sequence[str] | None = None) -> None:
 
     if args.command == "verify-bundle":
         _run_verify_bundle(config, bundle_dir=args.bundle_dir)
+        return
+
+    if args.command == "serve":
+        _run_serve(
+            config,
+            host=args.host,
+            port=args.port,
+            bundle_dir=args.bundle_dir,
+        )
         return
 
     parser.error(f"Comando no reconocido: {args.command}")

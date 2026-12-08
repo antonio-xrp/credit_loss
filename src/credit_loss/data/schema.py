@@ -138,6 +138,7 @@ class OriginationLoan(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
         frozen=True,
+        allow_inf_nan=False,
         validate_by_alias=True,
         validate_by_name=True,
     )

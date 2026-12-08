@@ -53,3 +53,9 @@ registry:
   champion_alias: champion
   artifact_root: mlruns
   require_oof_and_test_pass: true
+
+api:
+  host: 127.0.0.1
+  port: 8000
+  max_batch_size: 10000
+  verify_checksums_on_startup: true

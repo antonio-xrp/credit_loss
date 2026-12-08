@@ -8,6 +8,7 @@ authors = [
 ]
 requires-python = ">=3.13"
 dependencies = [
+    "fastapi>=0.115",
     "joblib>=1.4",
     "mlflow>=3.0",
     "polars>=1.20",
@@ -15,10 +16,12 @@ dependencies = [
     "pydantic>=2.10",
     "pyyaml>=6.0",
     "scikit-learn>=1.6",
+    "uvicorn>=0.32",
 ]
 
 [dependency-groups]
 dev = [
+    "httpx>=0.28",
     "ipykernel>=6.29",
     "matplotlib>=3.10",
     "pytest>=8.3",

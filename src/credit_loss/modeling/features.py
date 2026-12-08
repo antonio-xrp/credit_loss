@@ -111,12 +111,28 @@ class FeatureMatrix:
     funded_amnt: np.ndarray
 
 
+def _build_loan_inference_schema() -> pl.Schema:
+    """Esquema Polars de inferencia: preserva Float32 exacto, evita truncar funded_amnt y Int16."""
+    fields: dict[str, pl.DataType] = {}
+    for col, dtype in ORIGINATION_POLARS_SCHEMA.items():
+        if col == "funded_amnt":
+            fields[col] = pl.Float64()
+        elif dtype.is_integer():
+            fields[col] = pl.Int64()
+        else:
+            fields[col] = dtype
+    return pl.Schema(fields)
+
+
+_LOAN_INFERENCE_POLARS_SCHEMA = _build_loan_inference_schema()
+
+
 def loans_to_origination_frame(loans: Sequence[OriginationLoan]) -> pl.DataFrame:
-    """Convierte registros Pydantic OriginationLoan al mismo esquema Polars de entrenamiento."""
+    """Convierte registros Pydantic OriginationLoan al esquema Polars preservando precisión."""
     if not loans:
-        return pl.DataFrame(schema=ORIGINATION_POLARS_SCHEMA)
+        return pl.DataFrame(schema=_LOAN_INFERENCE_POLARS_SCHEMA)
     rows = [loan.model_dump(by_alias=True) for loan in loans]
-    return pl.DataFrame(rows, schema=ORIGINATION_POLARS_SCHEMA)
+    return pl.DataFrame(rows, schema=_LOAN_INFERENCE_POLARS_SCHEMA)
 
 
 def _validate_origination_input(df: pl.DataFrame) -> None:
