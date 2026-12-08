@@ -1,11 +1,6 @@
 ---
 name: ml-decisions
-description: >-
-  Compuerta de decisiones metodológicas de Data Science y ML (valores faltantes,
-  outliers, ingeniería de variables, familia de modelos/hiperparámetros y
-  calibración). Úsala antes de implementar o modificar preprocesamiento,
-  modelado o calibración en src/ o config/ para presentar opciones fundamentadas
-  y esperar elección del usuario.
+description: Presenta opciones fundamentadas en train antes de fijar decisiones de preprocesamiento, features, modelos o calibración en src/ o config/.
 ---
 
 # Decisiones Metodológicas de Data Science (`ml-decisions`)
