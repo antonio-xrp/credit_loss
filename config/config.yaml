@@ -46,3 +46,10 @@ stress_test:
   include_issue_year_values: [true, false]
   sample_size: 200000
   full_data_strategies: [stratified, temporal]
+
+registry:
+  experiment_name: credit_loss_ecl
+  registered_model_name: credit_loss_ecl
+  champion_alias: champion
+  artifact_root: mlruns
+  require_oof_and_test_pass: true

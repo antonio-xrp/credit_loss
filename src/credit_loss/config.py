@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Literal
 
@@ -113,6 +114,30 @@ class ModelingConfig(_StrictModel):
     calibration: CalibrationConfig = Field(default_factory=CalibrationConfig)
 
 
+_RESERVED_ALIAS_RE = re.compile(r"^[vV]\d+$")
+
+
+class RegistryConfig(_StrictModel):
+    experiment_name: str = Field(default="credit_loss_ecl", min_length=1)
+    registered_model_name: str = Field(default="credit_loss_ecl", min_length=1)
+    champion_alias: str = Field(default="champion", min_length=1)
+    artifact_root: Path = Field(default=Path("mlruns"))
+    require_oof_and_test_pass: bool = True
+
+    @field_validator("champion_alias")
+    @classmethod
+    def _validate_champion_alias(cls, value: str) -> str:
+        if _RESERVED_ALIAS_RE.match(value):
+            raise ValueError(
+                f"champion_alias '{value}' usa formato reservado por MLflow (v<número>)."
+            )
+        if not re.match(r"^[A-Za-z0-9_-]+$", value):
+            raise ValueError(
+                "champion_alias solo puede contener letras, dígitos, guiones y guiones bajos."
+            )
+        return value
+
+
 class AppConfig(_StrictModel):
     seed: int = Field(ge=0)
     paths: PathsConfig
@@ -120,6 +145,7 @@ class AppConfig(_StrictModel):
     regulatory: RegulatoryConfig
     modeling: ModelingConfig
     stress_test: StressTestConfig = Field(default_factory=StressTestConfig)
+    registry: RegistryConfig = Field(default_factory=RegistryConfig)
 
     @model_validator(mode="after")
     def _validate_calibration_headroom(self) -> AppConfig:

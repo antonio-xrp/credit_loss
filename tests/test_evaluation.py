@@ -121,7 +121,7 @@ def test_cli_train_smoke_on_synthetic_parquets(
     cfg_path = tmp_path / "config.yaml"
     cfg_path.write_text(yaml.safe_dump(cfg), encoding="utf-8")
 
-    cli_main(["train", "--config", str(cfg_path), "--compare-baseline"])
+    cli_main(["train", "--config", str(cfg_path), "--compare-baseline", "--no-track"])
     captured = capsys.readouterr().out
 
     assert "Familia: linear_baseline" in captured

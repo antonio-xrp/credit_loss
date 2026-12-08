@@ -41,6 +41,11 @@ def test_load_default_config() -> None:
     assert config.stress_test.seeds == (42, 7, 123)
     assert config.stress_test.strategies == ("stratified", "random", "temporal")
     assert config.stress_test.sample_size == 200_000
+    assert config.registry.experiment_name == "credit_loss_ecl"
+    assert config.registry.registered_model_name == "credit_loss_ecl"
+    assert config.registry.champion_alias == "champion"
+    assert config.registry.artifact_root == Path("mlruns")
+    assert config.registry.require_oof_and_test_pass is True
 
 
 def test_config_is_immutable() -> None:
@@ -120,3 +125,13 @@ def test_rejects_empty_stress_test_seeds_or_beta_grid(tmp_path: Path) -> None:
     cfg_file2.write_text(yaml.safe_dump(data2), encoding="utf-8")
     with pytest.raises(ValidationError):
         load_config(cfg_file2)
+
+
+@pytest.mark.parametrize("bad_alias", ["v1", "V42", "", "bad alias", "champ@1"])
+def test_rejects_invalid_or_reserved_registry_alias(tmp_path: Path, bad_alias: str) -> None:
+    data = _base_config_dict()
+    data["registry"]["champion_alias"] = bad_alias
+    cfg_file = tmp_path / "bad_alias.yaml"
+    cfg_file.write_text(yaml.safe_dump(data), encoding="utf-8")
+    with pytest.raises(ValidationError):
+        load_config(cfg_file)
