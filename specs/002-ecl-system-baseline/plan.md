@@ -36,5 +36,5 @@
   - **Hecho cuando:** pruebas de anti-leakage, paridad `DataFrame`/`OriginationLoan`, determinismo por `SEED` e invariantes de dominio pasan en `uv run pytest -q` y `ruff`.
 - [x] **Bloque 4 — Evaluación, Puerta Regulatoria y CLI `train`:** implementar `src/credit_loss/evaluation/{metrics.py,gate.py,__init__.py}`, añadir `train` en `src/credit_loss/cli.py` y escribir `tests/test_evaluation.py`. *(RF-5, RF-7)*
   - **Hecho cuando:** tests de métricas y frontera regulatoria en verde y `uv run credit-loss train --sample-size 20000 --compare-baseline` corre limpio.
-- [ ] **Bloque 5 — `notebooks/entrega_ecl.ipynb` y validación integral:** crear y ejecutar `notebooks/entrega_ecl.ipynb` sobre los `2.14M` préstamos, ejecutar benchmark completo vía CLI, validar checklist y actualizar `HANDOFF.md`. *(RF-1..RF-7)*
+- [x] **Bloque 5 — `notebooks/entrega_ecl.ipynb` y validación integral:** crear y ejecutar `notebooks/entrega_ecl.ipynb` sobre los `2.14M` préstamos, ejecutar benchmark completo vía CLI, validar checklist y actualizar `HANDOFF.md`. *(RF-1..RF-7)*
   - **Hecho cuando:** `uv run pytest -q`, `uv run ruff check .` y `uv run ruff format --check .` pasan al 100%, notebook y benchmark completo ejecutados con métricas verificadas.

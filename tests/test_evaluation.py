@@ -25,7 +25,7 @@ DatasetFactory = Callable[[int, int], tuple[pl.DataFrame, pl.DataFrame, list[dic
 
 
 def test_compute_ecl_metrics_with_zero_ecl_rows_has_no_nan_or_inf() -> None:
-    real = np.array([0.0, 0.0, 0.0, 100.0, 300.0], dtype=np.float64)
+    real = np.array([0.0, 0.0, 4.55e-13, 100.0, 300.0], dtype=np.float64)
     est = np.array([10.0, 5.0, 5.0, 120.0, 270.0], dtype=np.float64)
 
     metrics = compute_ecl_metrics(real, est)

@@ -97,13 +97,13 @@ class IdentityPolicy:
 
 
 class LinearPDModel:
-    """Baseline lineal de PD usando LogisticRegression (newton-cholesky, sklearn 1.9)."""
+    """Baseline lineal de PD usando LogisticRegression (lbfgs, sklearn 1.9)."""
 
     def __init__(self, *, config: LinearModelConfig, seed: int) -> None:
         self._estimator = LogisticRegression(
             C=config.pd_c,
             l1_ratio=0.0,
-            solver="newton-cholesky",
+            solver="lbfgs",
             max_iter=config.pd_max_iter,
             random_state=seed,
         )

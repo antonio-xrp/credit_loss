@@ -51,6 +51,7 @@ class ECLMetrics:
     wape_ecl: float
     mape_ecl_defaults: float
     mae_ecl_defaults: float
+    mape_min_ecl: float = 1.0
 
 
 def compute_component_metrics(
@@ -112,14 +113,18 @@ def compute_component_metrics(
 def compute_ecl_metrics(
     ecl_real: np.ndarray,
     ecl_estimated: np.ndarray,
+    *,
+    mape_min_ecl: float = 1.0,
 ) -> ECLMetrics:
-    """Calcula métricas ECL evitando divisiones por cero cuando ECL_j_real == 0."""
+    """Calcula métricas ECL evitando divisiones por cero o ruido IEEE-754 (~1e-13)."""
     real = np.asarray(ecl_real, dtype=np.float64)
     est = np.asarray(ecl_estimated, dtype=np.float64)
     if real.shape != est.shape:
         raise ValueError(f"Formas incompatibles: real={real.shape}, est={est.shape}")
     if real.size == 0:
         raise ValueError("No se pueden calcular métricas ECL sobre 0 filas.")
+    if mape_min_ecl <= 0.0:
+        raise ValueError(f"mape_min_ecl debe ser > 0; recibido={mape_min_ecl}")
 
     real_total = float(np.sum(real))
     est_total = float(np.sum(est))
@@ -131,7 +136,8 @@ def compute_ecl_metrics(
     wape_ecl = float(np.sum(abs_err) / real_total) if real_total > 0.0 else 0.0
     underestimation_rate = float(np.mean(est < real))
 
-    pos_mask = real > 0.0
+    # Umbral monetario mínimo (por defecto $1) para filtrar residuos IEEE-754 de resta exacta.
+    pos_mask = real >= mape_min_ecl
     n_pos = int(np.sum(pos_mask))
     if n_pos > 0:
         mape_defaults = float(np.mean(abs_err[pos_mask] / real[pos_mask]))
@@ -152,4 +158,5 @@ def compute_ecl_metrics(
         wape_ecl=wape_ecl,
         mape_ecl_defaults=mape_defaults,
         mae_ecl_defaults=mae_defaults,
+        mape_min_ecl=mape_min_ecl,
     )

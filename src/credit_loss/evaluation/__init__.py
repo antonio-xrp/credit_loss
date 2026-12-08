@@ -65,7 +65,7 @@ def format_evaluation_report(label: str, report: EvaluationReport) -> str:
         ),
         f"  MAE(ECL_j) global   : ${e.mae_ecl:,.2f} | WAPE: {e.wape_ecl:.2%}",
         (
-            f"  MAE/MAPE (ECL>0)    : ${e.mae_ecl_defaults:,.2f} | "
+            f"  MAE/MAPE (ECL>=${e.mape_min_ecl:.0f}) : ${e.mae_ecl_defaults:,.2f} | "
             f"MAPE={e.mape_ecl_defaults:.2%} (n={e.n_positive_ecl:,})"
         ),
         (

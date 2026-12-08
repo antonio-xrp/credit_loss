@@ -1,6 +1,6 @@
 # Spec 002 — Sistema ECL Baseline (`PD × LGD × EAD`) y Evaluación
 
-- **Estado:** aprobada
+- **Estado:** implementada
 - **Fase:** Fase 2 (`002-ecl-system-baseline`)
 - **Principios rectores:** [constitucion.md](../../docs/constitucion.md) (Principios 1, 2, 3, 4, 5, 7, 8, 9 y 10)
 
@@ -20,7 +20,7 @@ Construir el primer sistema reproducible de pérdida esperada (`ECL = PD × LGD 
 
 ## Casos límite no obvios
 
-- Préstamos con `ECL_j_real == 0` (`86.93%` de la cartera): el cálculo de métricas no debe producir `NaN` ni `inf`; se reportan `MAE` global, `WAPE` global y `MAPE` restringido a préstamos con `ECL_j_real > 0`.
+- Préstamos con `ECL_j_real == 0` (`86.93%` de la cartera) o residuos IEEE-754 `< $1`: el cálculo de métricas no debe producir `NaN`, `inf` ni explosiones por división cercana a cero; se reportan `MAE` global, `WAPE` global y `MAPE` restringido a pérdidas reales `>= $1`.
 - Valores ausentes y anomalías en inferencia/test: `emp_length == 'n/a'`, `dept_paym_income_ratio < 0`, `used_credit_share > 100`, `emp_title` o categorías nunca vistas en `train` y `NaN` en columnas sin nulos previos en `train` deben procesarse sin fallo ni eliminación de filas.
 - Préstamos default con `EAD_real == 0`: se excluyen del ajuste condicional de `CCF` y `LGD` para evitar divisiones por cero, conservando su participación en `PD` y evaluación de cartera.
 - Frontera exacta de la puerta regulatoria: `ECL_estimado_total == ECL_real_total` se marca `DISQUALIFIED` (cobertura estricta `>`), mientras que `tasa_subestimación == 0.10` cumple (`<= 0.10`) y `> 0.10` se marca `DISQUALIFIED`.
