@@ -53,6 +53,7 @@ class ConservativePolicy(Protocol):
         lgd_oof: np.ndarray,
         ead_oof: np.ndarray,
         ecl_real: np.ndarray,
+        funded_amnt: np.ndarray | None = None,
     ) -> ConservativePolicy: ...
 
     def apply(
@@ -61,6 +62,7 @@ class ConservativePolicy(Protocol):
         pd: np.ndarray,
         lgd: np.ndarray,
         ead: np.ndarray,
+        funded_amnt: np.ndarray | None = None,
     ) -> np.ndarray: ...
 
 
@@ -78,8 +80,9 @@ class IdentityPolicy:
         lgd_oof: np.ndarray,
         ead_oof: np.ndarray,
         ecl_real: np.ndarray,
+        funded_amnt: np.ndarray | None = None,
     ) -> IdentityPolicy:
-        del pd_oof, lgd_oof, ead_oof, ecl_real
+        del pd_oof, lgd_oof, ead_oof, ecl_real, funded_amnt
         return self
 
     def apply(
@@ -88,7 +91,9 @@ class IdentityPolicy:
         pd: np.ndarray,
         lgd: np.ndarray,
         ead: np.ndarray,
+        funded_amnt: np.ndarray | None = None,
     ) -> np.ndarray:
+        del funded_amnt
         return (
             np.asarray(pd, dtype=np.float64)
             * np.asarray(lgd, dtype=np.float64)

@@ -9,20 +9,20 @@ import numpy as np
 import polars as pl
 from sklearn.model_selection import StratifiedKFold
 
-from credit_loss.config import ModelFamily, ModelingConfig
+from credit_loss.config import ModelFamily, ModelingConfig, PolicyProfile
 from credit_loss.data.schema import (
     ROW_ID_COLUMN,
     TARGET_COLUMN,
     OriginationLoan,
     assert_no_leakage_columns,
 )
+from credit_loss.modeling.calibration import build_conservative_policy
 from credit_loss.modeling.components import (
     CCFModel,
     ConservativePolicy,
     HistGBDTCCFModel,
     HistGBDTLGDModel,
     HistGBDTPDModel,
-    IdentityPolicy,
     LGDModel,
     LinearCCFModel,
     LinearLGDModel,
@@ -101,7 +101,15 @@ def _build_predictions(
     ead_clip = np.clip(ccf_clip * funded, 0.0, funded)
     ecl_raw = pd_clip * lgd_clip * ead_clip
     ecl_cons = np.clip(
-        np.asarray(policy.apply(pd=pd_clip, lgd=lgd_clip, ead=ead_clip), dtype=np.float64),
+        np.asarray(
+            policy.apply(
+                pd=pd_clip,
+                lgd=lgd_clip,
+                ead=ead_clip,
+                funded_amnt=funded,
+            ),
+            dtype=np.float64,
+        ),
         0.0,
         None,
     )
@@ -125,6 +133,7 @@ class ECLSystem:
         modeling: ModelingConfig,
         model_family: ModelFamily | None = None,
         include_issue_year: bool | None = None,
+        policy_profile: PolicyProfile | None = None,
         policy: ConservativePolicy | None = None,
     ) -> None:
         self.seed = seed
@@ -133,7 +142,12 @@ class ECLSystem:
         self.include_issue_year: bool = (
             modeling.include_issue_year if include_issue_year is None else include_issue_year
         )
-        self.policy: ConservativePolicy = policy if policy is not None else IdentityPolicy()
+        self.policy_profile: PolicyProfile = policy_profile or modeling.policy_profile
+        self.policy: ConservativePolicy = (
+            policy
+            if policy is not None
+            else build_conservative_policy(modeling, profile=self.policy_profile)
+        )
 
         self.feature_pipeline: OriginationFeaturePipeline | None = None
         self.pd_model: PDModel | None = None
@@ -247,6 +261,7 @@ class ECLSystem:
             lgd_oof=np.clip(oof_lgd, 0.0, 1.0),
             ead_oof=oof_ead,
             ecl_real=ecl_real,
+            funded_amnt=funded,
         )
         oof_preds = _build_predictions(
             pd_vals=oof_pd,

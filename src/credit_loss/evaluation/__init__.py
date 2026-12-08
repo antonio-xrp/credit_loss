@@ -78,15 +78,32 @@ def format_evaluation_report(label: str, report: EvaluationReport) -> str:
     return "\n".join(lines)
 
 
+from credit_loss.evaluation.stress_test import (  # noqa: E402
+    StressMode,
+    StressScenario,
+    StressScenarioResult,
+    build_stress_scenarios,
+    format_stress_test_summary,
+    run_stress_test,
+    stress_results_to_frame,
+)
+
 __all__ = [
     "ComponentMetrics",
     "ECLMetrics",
     "EvaluationReport",
     "GateStatus",
     "RegulatoryGateResult",
+    "StressMode",
+    "StressScenario",
+    "StressScenarioResult",
+    "build_stress_scenarios",
     "compute_component_metrics",
     "compute_ecl_metrics",
     "evaluate_predictions",
     "evaluate_regulatory_gate",
     "format_evaluation_report",
+    "format_stress_test_summary",
+    "run_stress_test",
+    "stress_results_to_frame",
 ]

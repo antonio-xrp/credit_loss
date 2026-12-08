@@ -14,6 +14,7 @@ from credit_loss.config import (
     PROJECT_ROOT,
     AppConfig,
     ModelFamily,
+    PolicyProfile,
     load_config,
 )
 from credit_loss.data import (
@@ -24,8 +25,16 @@ from credit_loss.data import (
     build_split,
     prepare_interim_datasets,
 )
-from credit_loss.evaluation import evaluate_predictions, format_evaluation_report
-from credit_loss.modeling import ECLSystem
+from credit_loss.evaluation import (
+    StressMode,
+    build_stress_scenarios,
+    evaluate_predictions,
+    format_evaluation_report,
+    format_stress_test_summary,
+    run_stress_test,
+    stress_results_to_frame,
+)
+from credit_loss.modeling import ECLSystem, IdentityPolicy
 
 
 def _resolve_interim_dir(config: AppConfig) -> Path:
@@ -82,6 +91,17 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Sobrescribe la familia de modelo declarada en config.yaml.",
     )
     train_parser.add_argument(
+        "--policy-profile",
+        choices=["capital_optimal", "accuracy_optimal"],
+        default=None,
+        help="Sobrescribe el perfil de política conservadora declarado en config.yaml.",
+    )
+    train_parser.add_argument(
+        "--no-calibration",
+        action="store_true",
+        help="Usa IdentityPolicy (ECL_raw sin calibración conservadora) para diagnóstico.",
+    )
+    train_parser.add_argument(
         "--compare-baseline",
         action="store_true",
         help="Evalúa también linear_baseline junto con hist_gbdt para comparación directa.",
@@ -91,6 +111,52 @@ def _build_parser() -> argparse.ArgumentParser:
         type=int,
         default=None,
         help="Override temporal del tamaño muestral antes del split (para pruebas rápidas).",
+    )
+
+    stress_parser = subparsers.add_parser(
+        "stress-test",
+        help="Ejecuta stress-test determinístico multi-seed y multi-split.",
+    )
+    stress_parser.add_argument(
+        "--config",
+        type=Path,
+        default=argparse.SUPPRESS,
+        help="Ruta al archivo YAML de configuración (opcional).",
+    )
+    scope_group = stress_parser.add_mutually_exclusive_group()
+    scope_group.add_argument(
+        "--matrix-only",
+        action="store_true",
+        help="Ejecuta únicamente la matriz muestral multi-seed/multi-split.",
+    )
+    scope_group.add_argument(
+        "--full-only",
+        action="store_true",
+        help="Ejecuta únicamente los escenarios sobre el 100% de la cartera.",
+    )
+    stress_parser.add_argument(
+        "--policy-profile",
+        choices=["capital_optimal", "accuracy_optimal"],
+        default=None,
+        help="Sobrescribe el perfil de política conservadora.",
+    )
+    stress_parser.add_argument(
+        "--model-family",
+        choices=["hist_gbdt", "linear_baseline"],
+        default=None,
+        help="Sobrescribe la familia de modelo.",
+    )
+    stress_parser.add_argument(
+        "--sample-size",
+        type=int,
+        default=None,
+        help="Override del tamaño muestral de la matriz (útil para pruebas smoke).",
+    )
+    stress_parser.add_argument(
+        "--output-csv",
+        type=Path,
+        default=None,
+        help="Ruta opcional para exportar la tabla de resultados en CSV.",
     )
     return parser
 
@@ -180,13 +246,17 @@ def _run_train(
     config: AppConfig,
     *,
     model_family: ModelFamily | None,
+    policy_profile: PolicyProfile | None,
+    no_calibration: bool,
     compare_baseline: bool,
     sample_size: int | None,
 ) -> None:
     x_train, y_train, x_test, y_test, header = _load_split_frames(
         config, sample_size_override=sample_size
     )
-    print(f"train | {header}")
+    eff_profile: PolicyProfile = policy_profile or config.modeling.policy_profile
+    pol_lbl = "identity" if no_calibration else eff_profile
+    print(f"train | {header} | policy={pol_lbl}")
 
     families: list[ModelFamily]
     if compare_baseline:
@@ -196,16 +266,71 @@ def _run_train(
 
     for fam in families:
         t0 = time.perf_counter()
-        system = ECLSystem(seed=config.seed, modeling=config.modeling, model_family=fam)
+        system = ECLSystem(
+            seed=config.seed,
+            modeling=config.modeling,
+            model_family=fam,
+            policy_profile=eff_profile,
+            policy=IdentityPolicy() if no_calibration else None,
+        )
         oof_preds = system.fit_with_oof(x_train, y_train)
         test_preds = system.predict(x_test)
         elapsed = time.perf_counter() - t0
 
         oof_report = evaluate_predictions(y_train, oof_preds, config.regulatory)
         test_report = evaluate_predictions(y_test, test_preds, config.regulatory)
-        print(f"\n--- Familia: {fam} ({elapsed:.1f}s) ---")
+        print(f"\n--- Familia: {fam} | Política: {system.policy.name} ({elapsed:.1f}s) ---")
         print(format_evaluation_report(f"{fam} | OOF", oof_report))
         print(format_evaluation_report(f"{fam} | TEST", test_report))
+
+
+def _run_stress_test(
+    config: AppConfig,
+    *,
+    mode: StressMode,
+    policy_profile: PolicyProfile | None,
+    model_family: ModelFamily | None,
+    sample_size: int | None,
+    output_csv: Path | None,
+) -> None:
+    interim_dir = _resolve_interim_dir(config)
+    orig_path = interim_dir / ORIGINATION_PARQUET_NAME
+    tgt_path = interim_dir / TARGETS_PARQUET_NAME
+    if not (orig_path.is_file() and tgt_path.is_file()):
+        raise FileNotFoundError(
+            f"Faltan Parquet preparados en {interim_dir}. Ejecuta 'uv run credit-loss prepare'."
+        )
+
+    scenarios = build_stress_scenarios(
+        config,
+        mode=mode,
+        policy_profile=policy_profile,
+        model_family=model_family,
+        sample_size_override=sample_size,
+    )
+    tgt_cols = [
+        ROW_ID_COLUMN,
+        TARGET_COLUMN,
+        "funded_amnt",
+        "ead_real",
+        "lgd_real",
+        "ecl_real",
+        "issue_ym",
+    ]
+    x_all = pl.read_parquet(orig_path)
+    targets_all = pl.read_parquet(tgt_path, columns=tgt_cols)
+
+    print(
+        f"stress-test | escenarios={len(scenarios)} | mode={mode} "
+        f"| model={scenarios[0].model_family} | profile={scenarios[0].policy_profile}"
+    )
+    results = run_stress_test(x_all, targets_all, scenarios=scenarios, config=config)
+    print(format_stress_test_summary(results))
+
+    if output_csv is not None:
+        output_csv.parent.mkdir(parents=True, exist_ok=True)
+        stress_results_to_frame(results).write_csv(output_csv)
+        print(f"\nCSV exportado en: {output_csv}")
 
 
 def main(argv: Sequence[str] | None = None) -> None:
@@ -229,8 +354,22 @@ def main(argv: Sequence[str] | None = None) -> None:
         _run_train(
             config,
             model_family=args.model_family,
+            policy_profile=args.policy_profile,
+            no_calibration=args.no_calibration,
             compare_baseline=args.compare_baseline,
             sample_size=args.sample_size,
+        )
+        return
+
+    if args.command == "stress-test":
+        mode: StressMode = "matrix" if args.matrix_only else ("full" if args.full_only else "all")
+        _run_stress_test(
+            config,
+            mode=mode,
+            policy_profile=args.policy_profile,
+            model_family=args.model_family,
+            sample_size=args.sample_size,
+            output_csv=args.output_csv,
         )
         return
 

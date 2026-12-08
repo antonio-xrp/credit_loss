@@ -1,5 +1,11 @@
 """Paquete de modelado: features de originación, componentes PD/CCF/LGD y ECLSystem."""
 
+from credit_loss.modeling.calibration import (
+    CalibrationSummary,
+    EfficiencyKnapsackPolicy,
+    SmoothTailRampPolicy,
+    build_conservative_policy,
+)
 from credit_loss.modeling.components import (
     CCFModel,
     ConservativePolicy,
@@ -25,9 +31,11 @@ from credit_loss.modeling.features import (
 __all__ = [
     "CATEGORICAL_FEATURES",
     "CCFModel",
+    "CalibrationSummary",
     "ConservativePolicy",
     "ECLPredictions",
     "ECLSystem",
+    "EfficiencyKnapsackPolicy",
     "FeatureMatrix",
     "FeatureMode",
     "HistGBDTCCFModel",
@@ -40,5 +48,7 @@ __all__ = [
     "LinearPDModel",
     "OriginationFeaturePipeline",
     "PDModel",
+    "SmoothTailRampPolicy",
+    "build_conservative_policy",
     "loans_to_origination_frame",
 ]

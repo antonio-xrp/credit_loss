@@ -34,6 +34,13 @@ def test_load_default_config() -> None:
     assert config.modeling.include_issue_year is True
     assert config.modeling.linear.pd_c == pytest.approx(1.0)
     assert config.modeling.hist_gbdt.max_iter == 200
+    assert config.modeling.calibration.target_underestimation_rate == pytest.approx(0.092)
+    assert config.modeling.calibration.min_coverage_ratio == pytest.approx(1.01)
+    assert config.modeling.calibration.smooth_ramp_delta == pytest.approx(0.03)
+    assert config.modeling.calibration.cap_to_funded_amnt is True
+    assert config.stress_test.seeds == (42, 7, 123)
+    assert config.stress_test.strategies == ("stratified", "random", "temporal")
+    assert config.stress_test.sample_size == 200_000
 
 
 def test_config_is_immutable() -> None:
@@ -87,3 +94,29 @@ def test_empty_yaml_raises_value_error(tmp_path: Path) -> None:
 
     with pytest.raises(ValueError, match="mapeo YAML"):
         load_config(cfg_file)
+
+
+def test_rejects_calibration_headroom_above_regulatory_limit(tmp_path: Path) -> None:
+    data = _base_config_dict()
+    data["modeling"]["calibration"]["target_underestimation_rate"] = 0.12
+    cfg_file = tmp_path / "bad_headroom.yaml"
+    cfg_file.write_text(yaml.safe_dump(data), encoding="utf-8")
+
+    with pytest.raises(ValidationError, match="target_underestimation_rate"):
+        load_config(cfg_file)
+
+
+def test_rejects_empty_stress_test_seeds_or_beta_grid(tmp_path: Path) -> None:
+    data = _base_config_dict()
+    data["modeling"]["calibration"]["beta_grid"] = []
+    cfg_file = tmp_path / "bad_beta.yaml"
+    cfg_file.write_text(yaml.safe_dump(data), encoding="utf-8")
+    with pytest.raises(ValidationError):
+        load_config(cfg_file)
+
+    data2 = _base_config_dict()
+    data2["stress_test"]["seeds"] = []
+    cfg_file2 = tmp_path / "bad_seeds.yaml"
+    cfg_file2.write_text(yaml.safe_dump(data2), encoding="utf-8")
+    with pytest.raises(ValidationError):
+        load_config(cfg_file2)

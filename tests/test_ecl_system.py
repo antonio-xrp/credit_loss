@@ -10,7 +10,7 @@ import pytest
 
 from credit_loss.config import HistGBDTModelConfig, LinearModelConfig, ModelingConfig
 from credit_loss.data.schema import OriginationLoan
-from credit_loss.modeling import ECLSystem
+from credit_loss.modeling import ECLSystem, IdentityPolicy
 
 DatasetFactory = Callable[[int, int], tuple[pl.DataFrame, pl.DataFrame, list[dict[str, object]]]]
 
@@ -64,10 +64,33 @@ def test_ecl_system_determinism_invariants_and_loan_parity(
     assert np.all((pred_a.lgd >= 0.0) & (pred_a.lgd <= 1.0))
     assert np.all((pred_a.ead >= 0.0) & (pred_a.ead <= funded_te + 1e-9))
     assert np.all(pred_a.ecl_raw >= 0.0)
-    np.testing.assert_allclose(pred_a.ecl_raw, pred_a.ecl_conservative)
+    assert np.all(pred_a.ecl_conservative >= 0.0)
+    assert np.all(pred_a.ecl_conservative <= funded_te + 1e-9)
 
     pred_loans = sys_a.predict_loans(te_loans)
     np.testing.assert_allclose(pred_a.ecl_conservative[:10], pred_loans.ecl_conservative)
+
+
+def test_ecl_system_supports_explicit_identity_and_accuracy_profile(
+    synthetic_ecl_dataset_factory: DatasetFactory,
+) -> None:
+    x_all, t_all, rows = synthetic_ecl_dataset_factory(200, 11)
+    x_tr, t_tr = x_all[:150], t_all[:150]
+    x_te = x_all[150:]
+    te_loans = [OriginationLoan.model_validate(r) for r in rows[150:160]]
+
+    cfg = _fast_modeling_config("linear_baseline")
+    sys_id = ECLSystem(seed=11, modeling=cfg, policy=IdentityPolicy())
+    sys_id.fit_with_oof(x_tr, t_tr)
+    pred_id = sys_id.predict(x_te)
+    np.testing.assert_allclose(pred_id.ecl_raw, pred_id.ecl_conservative)
+
+    sys_acc = ECLSystem(seed=11, modeling=cfg, policy_profile="accuracy_optimal")
+    sys_acc.fit_with_oof(x_tr, t_tr)
+    pred_acc = sys_acc.predict(x_te)
+    pred_acc_loans = sys_acc.predict_loans(te_loans)
+    assert sys_acc.policy.name == "smooth_tail_ramp"
+    np.testing.assert_allclose(pred_acc.ecl_conservative[:10], pred_acc_loans.ecl_conservative)
 
 
 def test_ecl_system_rejects_misaligned_row_ids(

@@ -1,32 +1,31 @@
 # Handoff — `credit_loss`
 
 ## Objetivo activo
-Fase 2 (`002-ecl-system-baseline`) completada, documentada y sincronizada en `origin/main`. Siguiente fase: **Fase 3 (`003-calibracion-stress-test`)** siguiendo el flujo SDD por compuertas (`spec` → aprobación → `plan` → aprobación → `implement` → `validate`) y la skill `ml-decisions` antes de fijar decisiones metodológicas en `src/` o `config/`.
+Fase 3 (`003-calibracion-stress-test`) completada y validada (`20/20` escenarios `PASS`, `66` tests en verde). Siguiente fase: **Fase 4 (`004-mlops-mlflow-bundle`)** siguiendo el flujo SDD (`spec` → aprobación → `plan` → aprobación → `implement` → `validate`) para tracking MLflow local (SQLite), puerta regulatoria automática, promoción `@champion` y exportación del bundle autocontenido `models/champion/`.
 
 ## Estado verificado (2026-12-08)
-- **Git:** `main` sincronizada con `origin/main` en `4afba4a` (working tree limpio antes de actualizar este handoff).
-- **Datos y split activo (`config/config.yaml`):** `2,139,643` préstamos (`data/interim/`, gitignored), `seed=42`, `strategy=stratified`, `test_size=0.2` (`train=1,711,714`, `test=427,929`), `cv_folds=5`, `include_issue_year=true`, `model_family=hist_gbdt`, `policy_profile=capital_optimal`.
-- **Benchmark completo verificado (`notebooks/entrega_ecl.ipynb`, `ECL_real_test=$555,337,850.31`, `IdentityPolicy` sin calibrar):**
-  - `linear_baseline` (`TEST`): `PD AUC=0.7267`, `PR-AUC=0.2751`, `Brier=0.1050`, `CCF MAE=0.1539`, `LGD MAE=0.0845`, `ECL_est=$556.78M` (`1.0026x`), `MAE=$2,042.80`, `WAPE=157.41%`, `MAPE(ECL>=$1)=84.87%`, `subestimación=12.81%` → `DISQUALIFIED`.
-  - `hist_gbdt` (`TEST`): **`PD AUC=0.7604`**, **`PR-AUC=0.3128`**, **`Brier=0.1017`**, **`CCF MAE=0.1489`**, **`LGD MAE=0.0819`**, `ECL_est=$568.67M` (`1.0240x`), **`MAE=$2,002.49`**, **`WAPE=154.31%`**, **`MAPE(ECL>=$1)=82.99%`**, `subestimación=12.78%` → `DISQUALIFIED` (esperado en Fase 2; motiva Fase 3).
-  - Consistencia OOF vs TEST (`hist_gbdt`): `PD AUC 0.7580` vs `0.7604` (cero sobreajuste).
-- **Checks y notebooks:** `uv run pytest -q` (`55 passed`), `uv run ruff check .` (ok), `uv run ruff format --check .` (`41 files`). `02_estadistica_y_features.ipynb` (figuras `04`–`06` verificadas) y `entrega_ecl.ipynb` ya documentados en estilo *storytelling* por celda (`4afba4a`).
+- **Git:** Fase 3 completada y commiteada en `main` local (sin push automático).
+- **Datos y split activo (`config/config.yaml`):** `2,139,643` préstamos (`data/interim/`, gitignored), `seed=42`, `strategy=stratified`, `test_size=0.2` (`train=1,711,714`, `test=427,929`), `cv_folds=5`, `include_issue_year=true`, `model_family=hist_gbdt`, `policy_profile=capital_optimal`, `calibration.target_underestimation_rate=0.092`, `cap_to_funded_amnt=true`.
+- **Resultados calibrados verificados (`notebooks/entrega_ecl.ipynb`, `ECL_real_test=$555,337,850.31`):**
+  - `linear_baseline [capital_optimal | efficiency_knapsack]` (`TEST`): `ECL_est=$989.19M` (`1.7812x`), `subest=9.23%`, `MAE=$2,732.94`, `MAPE(ECL>=$1)=95.17%` → **`PASS`**.
+  - `hist_gbdt [capital_optimal | efficiency_knapsack]` (`TEST`): **`ECL_est=$925.19M` (`1.6660x`, `-$64.0M` vs lineal)**, **`subest=9.18%`** (OOF `9.20%`), **`MAE=$2,546.14`**, `WAPE=196.20%`, `MAPE(ECL>=$1)=92.61%`, `PD AUC=0.7604` → **`PASS`**.
+  - `hist_gbdt [accuracy_optimal | smooth_tail_ramp]` (`TEST`): `ECL_est=$1,152.49M` (`2.0753x`), **`subest=9.16%`** (OOF `9.20%`), `MAE=$2,727.39`, **`MAE_def=$6,340.86`**, **`MAPE(ECL>=$1)=83.86%`** (continuo y monótono en `PD`) → **`PASS`**.
+- **Stress-test multi-seed/multi-split (`uv run credit-loss stress-test`, `hist_gbdt`, `capital_optimal`):** **`20/20 PASS (100%)`** — `stratified` `7/7` (`cov 1.67x–1.80x`, `under_max=9.46%`), `random` `6/6` (`cov 1.67x–1.83x`, `under_max=9.43%`), `temporal` `7/7` (`cov 3.75x–5.79x`, `under_max=2.37%`; sobrecosto censura 2017–2018 `+2.93x`; `include_issue_year=on` baja `cov` temporal de `5.53x` a `4.00x`, `full temporal` `AUC=0.7548`, `cov=3.75x`).
+- **Checks y notebooks:** `uv run pytest -q` (`66 passed`), `uv run ruff check .` (ok), `uv run ruff format --check .` (`48 files`). `03_calibracion_y_residuos.ipynb` (figuras `07`–`09` verificadas visualmente) y `entrega_ecl.ipynb` ejecutados en estilo *storytelling*.
 
 ## Decisiones vigentes
-- **Motor sin nuevas dependencias:** `scikit-learn` (`HistGradientBoosting` + `LogisticRegression(solver="lbfgs")` / `Ridge`); sin `lightgbm`.
-- **Preprocesamiento y evaluación:** `NaN` nativos + 8 banderas binarias en árboles (`SimpleImputer(median)` en `train` + `StandardScaler` en lineales); sin eliminar filas; `include_issue_year: true` (configurable para stress-test temporal en Fase 3); `mape_min_ecl=$1.00` contra ruido IEEE-754 (`~1e-13`).
-- **Política conservadora:** interfaz `ConservativePolicy` lista en `ECLSystem` con `IdentityPolicy` en Fase 2.
-- **Gobernanza y notebooks:** compuertas SDD separadas (`spec` en borrador → aprobación → `plan`), estilo *storytelling* por celda en todo notebook (`.agents/skills/sdd/SKILL.md`), skill `.agents/skills/ml-decisions/SKILL.md` activa antes de decidir estrategias DS/ML en `src/` o `config/`, y `git commit` local solo bajo petición explícita (nunca `git push` automático).
+- **Política conservadora híbrida (`ml-decisions` Punto E, aprobada 2026-12-08):** `EfficiencyKnapsackPolicy` (`PD / costo extra`, `beta_grid=[1.05..1.50]`) en `capital_optimal` y `SmoothTailRampPolicy` (`delta=0.03`, puro en `PD`, sin escalón en API) en `accuracy_optimal`.
+- **Headroom, cota y `PD`:** `target_underestimation_rate=0.092`, `min_coverage_ratio=1.01`, `cap_to_funded_amnt=true`, **sin** calibrador previo de `PD` (`HistGBDT` ya calibrado con `ECE=0.00283`).
+- **Motor y gobernanza:** `scikit-learn` + `polars` sin nuevas dependencias hasta confirmar `mlflow` en Fase 4 (pedir confirmación antes de editar `pyproject.toml`); `git commit` local solo bajo petición explícita.
 
 ## Archivos activos (rutas exactas)
 - `docs/constitucion.md` y `docs/architecture.md`
-- `GEMINI.md`, `.agents/skills/sdd/SKILL.md` y `.agents/skills/ml-decisions/SKILL.md`
 - `config/config.yaml` y `src/credit_loss/config.py`
-- `src/credit_loss/modeling/{features.py,components.py,ecl_system.py,__init__.py}`
-- `src/credit_loss/evaluation/{metrics.py,gate.py,__init__.py}` y `src/credit_loss/cli.py`
-- `specs/002-ecl-system-baseline/{spec.md,plan.md}` (`Estado: implementada`)
-- `notebooks/eda/02_estadistica_y_features.ipynb`, `notebooks/eda/figures/0{4,5,6}_*.png` y `notebooks/entrega_ecl.ipynb`
-- `tests/{conftest.py,test_config.py,test_no_leakage.py,test_data_pipeline.py,test_features.py,test_ecl_system.py,test_evaluation.py}`
+- `src/credit_loss/modeling/{features.py,components.py,calibration.py,ecl_system.py,__init__.py}`
+- `src/credit_loss/evaluation/{metrics.py,gate.py,stress_test.py,__init__.py}` y `src/credit_loss/cli.py`
+- `specs/003-calibracion-stress-test/{spec.md,plan.md}` (`Estado: implementada`)
+- `notebooks/eda/03_calibracion_y_residuos.ipynb`, `notebooks/eda/figures/0{7,8,9}_*.png` y `notebooks/entrega_ecl.ipynb`
+- `tests/{test_config.py,test_no_leakage.py,test_data_pipeline.py,test_features.py,test_calibration.py,test_ecl_system.py,test_evaluation.py,test_stress_test.py}`
 
 ## Próximo paso exacto
-1. Iniciar la **Fase 3 (`003-calibracion-stress-test`)** redactando `specs/003-calibracion-stress-test/spec.md` (`Estado: borrador`) con la skill `sdd`, cubriendo diagnóstico visual en `notebooks/eda/03_calibracion_y_residuos.ipynb`, compuerta `ml-decisions` para `ConservativePolicy` calibrada en OOF (`capital_optimal` vs `accuracy_optimal`, bajando subestimación de `12.78%` a `<= 10%` con `ECL_est > ECL_real`) y stress-test multi-seed/multi-split (`stratified`, `random`, `temporal`, `include_issue_year` on/off).
+1. Iniciar **Fase 4 (`004-mlops-mlflow-bundle`)** redactando `specs/004-mlops-mlflow-bundle/spec.md` (`Estado: borrador`) con la skill `sdd`, cubriendo tracking MLflow local (`sqlite:///mlflow.db`), bloqueo automático de `DISQUALIFIED`, promoción `@champion` por perfil Pareto y exportación verificada del bundle autocontenido `models/champion/`.

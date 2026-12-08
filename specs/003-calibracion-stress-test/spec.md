@@ -1,6 +1,6 @@
 # Spec 003 — Calibración Conservadora OOF y Stress-Test Multi-Seed/Multi-Split
 
-- **Estado:** aprobada
+- **Estado:** implementada
 - **Fase:** Fase 3 (`003-calibracion-stress-test`)
 - **Principios rectores:** [constitucion.md](../../docs/constitucion.md) (Principios 1, 2, 3, 4, 5, 7, 8, 9 y 10)
 
