@@ -23,7 +23,7 @@ Fase 2 (`002-ecl-system-baseline`) completada y commiteada localmente. Siguiente
 - `src/credit_loss/modeling/{features.py,components.py,ecl_system.py,__init__.py}`
 - `src/credit_loss/evaluation/{metrics.py,gate.py,__init__.py}`
 - `src/credit_loss/cli.py`
-- `specs/002-ecl-system-baseline/{spec.md,plan.md}`
+- `specs/002-ecl-system-baseline/{spec.md,plan.md}` y `.agents/skills/ml-decisions/SKILL.md`
 - `notebooks/eda/02_estadistica_y_features.ipynb`, `notebooks/eda/figures/0{4,5,6}_*.png` y `notebooks/entrega_ecl.ipynb`
 - `tests/{conftest.py,test_config.py,test_no_leakage.py,test_data_pipeline.py,test_features.py,test_ecl_system.py,test_evaluation.py}`
 
